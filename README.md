@@ -39,7 +39,7 @@ Required environment variables for production:
 
 Optional when frontend and API are hosted separately:
 
-- `VITE_API_BASE_URL`
+- `VITE_API_BASE_URL` (set this to your backend host root; the app will append `/api` automatically)
 
 If you prefer an env file for production, copy `.env.production.example` to `.env.production` and set your values. Do not include `NODE_ENV` in `.env.production`; the production start script sets it automatically.
 
