@@ -18,11 +18,13 @@ export default function Login() {
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(''));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [useSupabaseOtp, setUseSupabaseOtp] = useState(false);
 
   const sendCode = async (event) => {
     event?.preventDefault();
     setError('');
+    setInfo('');
     setLoading(true);
     try {
       // Try the custom Nodemailer verification service first.
@@ -32,22 +34,18 @@ export default function Login() {
       setStep('code');
       requestAnimationFrame(() => inputRefs.current[0]?.focus());
     } catch (err) {
-      const message = err?.message ?? '';
-      if (/not found|page could not be found|404|cannot GET/i.test(message)) {
-        try {
-          await requestEmailCode(email.trim());
-          setUseSupabaseOtp(true);
-          setCode(Array(CODE_LENGTH).fill(''));
-          setStep('code');
-          requestAnimationFrame(() => inputRefs.current[0]?.focus());
-          setError('The custom verification service is unavailable. Please enter the code sent by email.');
-          return;
-        } catch (supabaseError) {
-          setError(supabaseError?.message ?? 'We could not send a code. Please try again.');
-          return;
-        }
+      try {
+        await requestEmailCode(email.trim());
+        setUseSupabaseOtp(true);
+        setCode(Array(CODE_LENGTH).fill(''));
+        setStep('code');
+        requestAnimationFrame(() => inputRefs.current[0]?.focus());
+        setInfo('The custom verification service is unavailable. Please enter the code sent by Supabase email.');
+        return;
+      } catch (supabaseError) {
+        setError(supabaseError?.message || err?.message || 'We could not send a code. Please try again.');
+        return;
       }
-      setError(message || 'We could not send a code. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -134,7 +132,10 @@ export default function Login() {
                 <span className="truncate text-[#6E6E6E]">Sent to {email}</span>
                 <button type="button" onClick={() => { setStep('email'); setError(''); setUseSupabaseOtp(false); }} className="shrink-0 font-medium text-[#111] underline-offset-4 hover:underline">Change</button>
               </div>
-              {useSupabaseOtp && (
+              {info && (
+                <p className="mt-4 text-sm text-[#444]">{info}</p>
+              )}
+              {useSupabaseOtp && !info && (
                 <p className="mt-4 text-sm text-[#444]">Your Supabase email OTP has been sent. Enter the code you received in your inbox.</p>
               )}
 
