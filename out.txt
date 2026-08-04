@@ -1,0 +1,5 @@
+◇ injected env (8) from .env.production // tip: ⌘ override existing { override: true }
+
+  ✦ Above Apparel API server running on http://localhost:3001
+
+  ✦ Serving production static assets from C:\Users\lylep\Videos\aboveweb\dist
