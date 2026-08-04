@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 const CODE_LENGTH = 6;
 
 export default function Login() {
-  const { sendCustomVerificationCode, verifyCustomCode } = useAuth();
+  const { sendCustomVerificationCode, verifyCustomCode, requestEmailCode, verifyEmailCode } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from ?? '/account';
@@ -18,19 +18,36 @@ export default function Login() {
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(''));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [useSupabaseOtp, setUseSupabaseOtp] = useState(false);
 
   const sendCode = async (event) => {
     event?.preventDefault();
     setError('');
     setLoading(true);
     try {
-      // Use custom Nodemailer verification
+      // Try the custom Nodemailer verification service first.
       await sendCustomVerificationCode(email.trim());
+      setUseSupabaseOtp(false);
       setCode(Array(CODE_LENGTH).fill(''));
       setStep('code');
       requestAnimationFrame(() => inputRefs.current[0]?.focus());
     } catch (err) {
-      setError(err.message ?? 'We could not send a code. Please try again.');
+      const message = err?.message ?? '';
+      if (/not found|page could not be found|404|cannot GET/i.test(message)) {
+        try {
+          await requestEmailCode(email.trim());
+          setUseSupabaseOtp(true);
+          setCode(Array(CODE_LENGTH).fill(''));
+          setStep('code');
+          requestAnimationFrame(() => inputRefs.current[0]?.focus());
+          setError('The custom verification service is unavailable. Please enter the code sent by email.');
+          return;
+        } catch (supabaseError) {
+          setError(supabaseError?.message ?? 'We could not send a code. Please try again.');
+          return;
+        }
+      }
+      setError(message || 'We could not send a code. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -41,8 +58,11 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      // Use custom Nodemailer verification
-      await verifyCustomCode({ email: email.trim(), code: value });
+      if (useSupabaseOtp) {
+        await verifyEmailCode({ email: email.trim(), token: value });
+      } else {
+        await verifyCustomCode({ email: email.trim(), code: value });
+      }
       navigate(from, { replace: true });
     } catch (err) {
       setError(err.message ?? 'That code is invalid or has expired.');
@@ -112,8 +132,11 @@ export default function Login() {
               <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">Enter code</h1>
               <div className="mt-3 flex items-center gap-3 text-base">
                 <span className="truncate text-[#6E6E6E]">Sent to {email}</span>
-                <button type="button" onClick={() => { setStep('email'); setError(''); }} className="shrink-0 font-medium text-[#111] underline-offset-4 hover:underline">Change</button>
+                <button type="button" onClick={() => { setStep('email'); setError(''); setUseSupabaseOtp(false); }} className="shrink-0 font-medium text-[#111] underline-offset-4 hover:underline">Change</button>
               </div>
+              {useSupabaseOtp && (
+                <p className="mt-4 text-sm text-[#444]">Your Supabase email OTP has been sent. Enter the code you received in your inbox.</p>
+              )}
 
               <div className="mt-9 flex gap-2 sm:gap-3">
                 {code.map((digit, index) => (
