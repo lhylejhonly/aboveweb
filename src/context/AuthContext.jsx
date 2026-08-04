@@ -145,7 +145,13 @@ export function AuthProvider({ children }) {
       email,
       options: { shouldCreateUser: true },
     });
-    if (error) throw error;
+    if (error) {
+      const message = error.message || '';
+      if (/rate limit|too many|too many requests|429|email rate limit/i.test(message)) {
+        throw new Error('Too many email requests. Please wait a few minutes before requesting another code.');
+      }
+      throw error;
+    }
   };
 
   const verifyEmailCode = async ({ email, token }) => {

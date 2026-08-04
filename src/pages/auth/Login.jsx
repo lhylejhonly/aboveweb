@@ -32,7 +32,12 @@ export default function Login() {
       setInfo('A verification code has been sent to your email.');
       requestAnimationFrame(() => inputRefs.current[0]?.focus());
     } catch (err) {
-      setError(err?.message || 'We could not send a code. Please try again.');
+      const message = err?.message || 'We could not send a code. Please try again.';
+      if (/too many email requests|rate limit|too many|429/i.test(message)) {
+        setError('Too many email requests. Please try again in a moment.');
+      } else {
+        setError(message);
+      }
     } finally {
       setLoading(false);
     }
@@ -65,6 +70,7 @@ export default function Login() {
     const fullCode = next.join('');
     if (fullCode.length === CODE_LENGTH) void completeCode(fullCode);
   };
+
 
   const handleCodeChange = (index, event) => {
     const value = event.target.value;
@@ -105,7 +111,11 @@ export default function Login() {
               {error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
 
               <button type="submit" disabled={loading} className="mt-9 inline-flex items-center gap-3 bg-[#111] px-6 py-4 text-sm font-medium text-white transition-colors hover:bg-[#333] disabled:opacity-60">
-                {loading ? <Loader2 size={18} className="animate-spin" /> : <>Continue <ArrowRight size={18} /></>}
+                {loading ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : (
+                  <>Continue <ArrowRight size={18} /></>
+                )}
               </button>
             </motion.form>
           ) : (
