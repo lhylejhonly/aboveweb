@@ -88,7 +88,7 @@ export default function Navbar() {
             className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
           >
             <Link to="/" onClick={() => setMobileOpen(false)} className="flex items-center justify-center">
-              <img src={logo} alt="Above Apparel" className="h-[60px] w-auto bg-transparent object-contain mix-blend-multiply sm:h-[68px] md:h-20" />
+              <img src={logo} alt="Above Apparel" className="h-[72px] w-auto bg-transparent object-contain mix-blend-multiply sm:h-[80px] md:h-24" />
             </Link>
           </motion.div>
 
