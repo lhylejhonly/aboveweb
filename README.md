@@ -41,6 +41,8 @@ Optional when frontend and API are hosted separately:
 
 - `VITE_API_BASE_URL` (set this to your backend host root; the app will append `/api` automatically)
 
+If your app is deployed under a subpath and the backend is on the same hostname, leave `VITE_API_BASE_URL` empty and the app will resolve the API under the same base path.
+
 If you prefer an env file for production, copy `.env.production.example` to `.env.production` and set your values. Do not include `NODE_ENV` in `.env.production`; the production start script sets it automatically.
 
 For deployment hosts, use this template as your starting point and replace placeholders with your production URLs and credentials.

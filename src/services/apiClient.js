@@ -1,15 +1,16 @@
 import { supabase } from '../lib/supabaseClient';
 
-const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() || import.meta.env.BASE_URL?.trim();
 
 function normalizeApiBaseUrl(baseUrl) {
-  if (!baseUrl) return '/api';
+  if (!baseUrl || baseUrl === '/') return '/api';
   const normalized = baseUrl.replace(/\/+$/, '');
   return normalized.endsWith('/api') ? normalized : `${normalized}/api`;
 }
 
 // A relative default keeps the client deployable behind the same reverse proxy as
-// the Express app, while VITE_API_BASE_URL supports split frontend/API hosting.
+// the Express app. If the frontend is deployed under a subpath, VITE_API_BASE_URL
+// can be omitted and the app will resolve /<base>/api automatically.
 export const API_BASE_URL = normalizeApiBaseUrl(configuredBaseUrl);
 
 export class ApiError extends Error {
