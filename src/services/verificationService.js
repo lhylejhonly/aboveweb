@@ -17,6 +17,17 @@ export class VerificationError extends Error {
  * Send a 6-digit verification code to the given email.
  * @param {{ email: string, name?: string }} params
  */
+async function parseVerificationResponse(res) {
+  const contentType = res.headers.get('content-type') ?? '';
+
+  if (contentType.includes('application/json')) {
+    return res.json().catch(() => null);
+  }
+
+  const text = await res.text().catch(() => '');
+  return text ? { error: text } : null;
+}
+
 export async function sendVerificationCode({ email, name }) {
   const res = await fetch(apiUrl('/send-verification-code'), {
     method: 'POST',
@@ -24,10 +35,10 @@ export async function sendVerificationCode({ email, name }) {
     body: JSON.stringify({ email, name }),
   });
 
-  const data = await res.json();
+  const data = await parseVerificationResponse(res);
 
   if (!res.ok) {
-    throw new VerificationError(data.error || 'Failed to send code.', {
+    throw new VerificationError(data?.error || 'Failed to send code.', {
       status: res.status,
     });
   }
@@ -46,10 +57,10 @@ export async function verifyCode({ email, code }) {
     body: JSON.stringify({ email, code }),
   });
 
-  const data = await res.json();
+  const data = await parseVerificationResponse(res);
 
   if (!res.ok) {
-    throw new VerificationError(data.error || 'Verification failed.', {
+    throw new VerificationError(data?.error || 'Verification failed.', {
       status: res.status,
     });
   }
