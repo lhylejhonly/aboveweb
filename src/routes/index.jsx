@@ -12,7 +12,6 @@ import CategoryPage from '../pages/CategoryPage';
 import Login from '../pages/auth/Login';
 import ForgotPassword from '../pages/auth/ForgotPassword';
 import ResetPassword from '../pages/auth/ResetPassword';
-import AuthCallback from '../pages/auth/AuthCallback';
 import AccountLayout from '../pages/account/AccountLayout';
 import AccountDashboard from '../pages/account/AccountDashboard';
 import AccountProfile from '../pages/account/AccountProfile';
@@ -64,7 +63,7 @@ export const router = createBrowserRouter([
   },
   { path: '/login',           element: <Login /> },
   { path: '/register',        element: <Navigate to="/login" replace /> },
-  { path: '/auth/callback',   element: <AuthCallback /> },
+  { path: '/auth/callback',   element: <Navigate to="/login" replace /> },
   { path: '/forgot-password', element: <ForgotPassword /> },
   { path: '/reset-password',  element: <ResetPassword /> },
   {

@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import verificationRoutes from './routes/verification.js';
+import authRoutes from './routes/auth.js';
 
 dotenv.config({
   path: process.env.NODE_ENV === 'production' ? '.env.production' : '.env',
@@ -51,6 +52,7 @@ app.get('/api/health', (_req, res) => {
 
 // ── Routes ───────────────────────────────────────────────────────────────
 app.use('/api', verificationRoutes);
+app.use('/api/auth', authRoutes);
 
 if (isProduction && hasStaticAssets) {
   app.use((req, res, next) => {

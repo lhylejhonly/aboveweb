@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 
 export default function RequireAdmin() {
-  const [status, setStatus] = useState('loading');
   const location = useLocation();
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { loading, isLoggedIn, isAdmin, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
 
   const handleSignOut = async () => {
@@ -16,41 +14,7 @@ export default function RequireAdmin() {
     navigate('/admin/login', { replace: true });
   };
 
-  useEffect(() => {
-    let mounted = true;
-
-    async function checkAdmin() {
-      if (!isSupabaseConfigured) {
-        setStatus('unconfigured');
-        return;
-      }
-
-      const { data: userData, error: userError } = await supabase.auth.getUser();
-
-      if (!mounted) return;
-      if (userError || !userData.user) {
-        setStatus('signed-out');
-        return;
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', userData.user.id)
-        .single();
-
-      if (!mounted) return;
-      setStatus(!profileError && profile?.role === 'admin' ? 'admin' : 'forbidden');
-    }
-
-    checkAdmin();
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  if (status === 'loading') {
+  if (loading) {
     return (
       <div className="min-h-screen bg-[#F5F1EA] flex items-center justify-center px-4">
         <p className="text-sm uppercase tracking-widest text-[#8B7355]">Checking admin access...</p>
@@ -58,15 +22,11 @@ export default function RequireAdmin() {
     );
   }
 
-  if (status === 'unconfigured') {
-    return <Navigate to="/admin/login" replace state={{ from: location, reason: 'unconfigured' }} />;
-  }
-
-  if (status === 'signed-out') {
+  if (!isLoggedIn) {
     return <Navigate to="/admin/login" replace state={{ from: location }} />;
   }
 
-  if (status === 'forbidden') {
+  if (!isAdmin) {
     return (
       <div className="min-h-screen bg-[#F5F1EA] flex items-center justify-center px-4">
         <div className="max-w-md rounded-lg bg-white p-8 text-center shadow-sm border border-[#C2A878]/30">

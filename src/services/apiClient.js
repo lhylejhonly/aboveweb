@@ -1,5 +1,14 @@
 import { supabase } from '../lib/supabaseClient';
 
+const TOKEN_KEY = 'above_auth_token';
+const REMEMBER_KEY = 'above_remember';
+
+function readStoredToken() {
+  const remembered = localStorage.getItem(REMEMBER_KEY) !== 'false';
+  const storage = remembered ? localStorage : sessionStorage;
+  return storage.getItem(TOKEN_KEY);
+}
+
 const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() || import.meta.env.BASE_URL?.trim();
 
 function normalizeApiBaseUrl(baseUrl) {
@@ -34,10 +43,13 @@ export async function getApiAccessToken() {
   const storedToken = browserStorage()?.getItem('shipping_access_token');
   if (storedToken) return storedToken;
 
+  // Prefer the custom JWT from the nodemailer auth flow.
+  const authToken = readStoredToken();
+  if (authToken) return authToken;
+
   if (!supabase) return null;
 
-  // This is a convenience for deployments that use Supabase-issued JWTs at the
-  // API boundary. Failure here must never block guest checkout.
+  // Fallback to Supabase session for backward compatibility.
   try {
     const { data } = await supabase.auth.getSession();
     return data?.session?.access_token ?? null;

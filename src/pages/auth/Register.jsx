@@ -4,7 +4,6 @@ import logo from '../../assets/4K HD Image Enhancement (1)-Photoroom.png';
 import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowRight, Loader2, Check, Calendar, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
-import GoogleButton from '../../components/auth/GoogleButton';
 
 function PasswordStrength({ password }) {
   const checks = [
@@ -41,7 +40,7 @@ function PasswordStrength({ password }) {
 const inputCls = "w-full pl-11 pr-4 py-3 bg-[#F5F2EC] border border-[#2C2C2C]/10 rounded-xl text-sm outline-none focus:border-[#6B5B4B] focus:ring-2 focus:ring-[#6B5B4B]/15 transition-all placeholder:text-[#6B5B4B]/40";
 
 export default function Register() {
-  const { signUp, signInWithGoogle, resendVerificationEmail } = useAuth();
+  const { signUp } = useAuth();
   const location = useLocation();
   const from = location.state?.from ?? '/account';
 
@@ -51,11 +50,8 @@ export default function Register() {
   const [terms, setTerms]       = useState(false);
   const [privacy, setPrivacy]   = useState(false);
   const [loading, setLoading]   = useState(false);
-  const [gLoading, setGLoading] = useState(false);
   const [error, setError]       = useState('');
   const [success, setSuccess]   = useState(false);
-  const [resending, setResending] = useState(false);
-  const [resendMessage, setResendMessage] = useState('');
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
 
@@ -73,26 +69,6 @@ export default function Register() {
     } finally { setLoading(false); }
   };
 
-  const handleGoogle = async () => {
-    setGLoading(true);
-    try { await signInWithGoogle(from); }
-    catch (err) { setError(err.message); setGLoading(false); }
-  };
-
-  const handleResend = async () => {
-    setResendMessage('');
-    setError('');
-    setResending(true);
-    try {
-      await resendVerificationEmail(form.email);
-      setResendMessage('Verification email sent again. Check your inbox and spam folder.');
-    } catch (err) {
-      setError(err.message ?? 'Could not resend verification email.');
-    } finally {
-      setResending(false);
-    }
-  };
-
   // If you want to redirect after successful registration, you can use:
   // const navigate = useNavigate(); navigate(from, { replace: true })
 
@@ -105,24 +81,12 @@ export default function Register() {
         </div>
         <h2 className="text-2xl font-black text-[#2C2C2C] uppercase tracking-wide mb-3">Verify your email</h2>
         <p className="text-[#6B5B4B] text-sm leading-relaxed mb-6">
-          We sent a verification link to <strong className="text-[#2C2C2C]">{form.email}</strong>.<br />
-          Click it to complete your registration and activate your account.
+          We sent a verification code to <strong className="text-[#2C2C2C]">{form.email}</strong>.<br />
+          Enter it on the sign-in page to activate your account.
         </p>
         {error ? (
           <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-500">{error}</p>
         ) : null}
-        {resendMessage ? (
-          <p className="mb-4 rounded-xl border border-[#4D7C5A]/20 bg-[#4D7C5A]/10 px-4 py-3 text-sm text-[#4D7C5A]">{resendMessage}</p>
-        ) : null}
-        <button
-          type="button"
-          onClick={handleResend}
-          disabled={resending}
-          className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-[#2C2C2C]/15 bg-white py-3.5 text-xs font-black uppercase tracking-[0.2em] text-[#2C2C2C] transition-colors hover:bg-[#F5F2EC] disabled:opacity-60"
-        >
-          {resending ? <Loader2 size={16} className="animate-spin" /> : null}
-          Resend Email
-        </button>
         <Link to="/login" className="block w-full py-3.5 bg-[#2C2C2C] text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-[#6B5B4B] transition-colors">
           Go to Sign In
         </Link>
@@ -167,15 +131,6 @@ export default function Register() {
             <div className="mb-7">
               <h1 className="text-2xl font-black text-[#2C2C2C] uppercase tracking-wide">Create Account</h1>
               <p className="text-[#6B5B4B] text-sm mt-1">Join Above Apparel and elevate your style.</p>
-            </div>
-
-            {/* Google */}
-            <GoogleButton loading={gLoading} onClick={handleGoogle} className="py-3 text-sm mb-5" />
-
-            <div className="relative flex items-center mb-5">
-              <div className="flex-1 h-px bg-[#2C2C2C]/10" />
-              <span className="px-4 text-[10px] text-[#6B5B4B] uppercase tracking-[0.2em]">or</span>
-              <div className="flex-1 h-px bg-[#2C2C2C]/10" />
             </div>
 
             <AnimatePresence>

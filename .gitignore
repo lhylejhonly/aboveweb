@@ -1,3 +1,6 @@
+# Server user data (contains password hashes)
+server/data/
+
 # Logs
 logs
 *.log

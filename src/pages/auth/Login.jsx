@@ -8,12 +8,13 @@ import { useAuth } from '../../context/AuthContext';
 const CODE_LENGTH = 6;
 
 export default function Login() {
-  const { requestEmailCode, verifyEmailCode } = useAuth();
+  const { signIn, verifyCode } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from ?? '/account';
   const inputRefs = useRef([]);
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [step, setStep] = useState('email');
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(''));
   const [loading, setLoading] = useState(false);
@@ -26,7 +27,7 @@ export default function Login() {
     setInfo('');
     setLoading(true);
     try {
-      await requestEmailCode(email.trim());
+      await signIn({ email: email.trim(), password });
       setCode(Array(CODE_LENGTH).fill(''));
       setStep('code');
       setInfo('A verification code has been sent to your email.');
@@ -48,7 +49,7 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      await verifyEmailCode({ email: email.trim(), token: value });
+      await verifyCode({ email: email.trim(), code: value });
       navigate(from, { replace: true });
     } catch (err) {
       setError(err.message ?? 'That code is invalid or has expired.');
@@ -107,6 +108,9 @@ export default function Login() {
 
               <label className="mt-10 block text-sm font-medium" htmlFor="email">Email address</label>
               <input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="mt-3 w-full border-b border-[#B9B9B9] bg-transparent py-3 text-lg outline-none transition-colors placeholder:text-[#A3A3A3] focus:border-[#111]" />
+
+              <label className="mt-6 block text-sm font-medium" htmlFor="password">Password</label>
+              <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" className="mt-3 w-full border-b border-[#B9B9B9] bg-transparent py-3 text-lg outline-none transition-colors placeholder:text-[#A3A3A3] focus:border-[#111]" />
 
               {error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
 

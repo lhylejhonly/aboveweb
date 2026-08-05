@@ -3,41 +3,60 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../assets/4K HD Image Enhancement (1)-Photoroom.png';
 import { Lock, Mail, Eye, EyeOff, Loader2, ArrowRight, ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { loginAccount, verifyCodeAndGetToken } from '../../services/authService';
+
+const CODE_LENGTH = 6;
 
 export default function AdminLogin() {
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
+  const [step, setStep]         = useState('credentials');
+  const [code, setCode]         = useState('');
   const [show, setShow]         = useState(false);
   const [error, setError]       = useState('');
+  const [info, setInfo]         = useState('');
   const [loading, setLoading]   = useState(false);
   const navigate  = useNavigate();
   const location  = useLocation();
 
-  if (!isSupabaseConfigured && location.state?.reason !== 'unconfigured') {
-    return <Navigate to="/admin/login" replace state={{ reason: 'unconfigured' }} />;
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!isSupabaseConfigured) {
-      setError('Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file first.');
-      return;
-    }
     setLoading(true);
-    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-    if (signInError) { setError(signInError.message); setLoading(false); return; }
-
-    // Verify admin role
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).single();
-    if (profile?.role !== 'admin') {
-      await supabase.auth.signOut();
-      setError('Access denied. This portal is for administrators only.');
+    try {
+      const data = await loginAccount({ email, password });
+      if (data.user && data.user.role !== 'admin') {
+        setError('Access denied. This portal is for administrators only.');
+        setLoading(false);
+        return;
+      }
+      setStep('code');
+      setInfo('A verification code has been sent to your email.');
       setLoading(false);
-      return;
+    } catch (err) {
+      setError(err.message ?? 'Sign in failed. Please try again.');
+      setLoading(false);
     }
-    navigate('/admin', { replace: true });
+  };
+
+  const handleVerifyCode = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const data = await verifyCodeAndGetToken({ email, code });
+      if (data.user && data.user.role !== 'admin') {
+        setError('Access denied. This portal is for administrators only.');
+        setLoading(false);
+        return;
+      }
+      localStorage.setItem('above_auth_token', data.token);
+      localStorage.setItem('above_remember', 'true');
+      navigate('/admin', { replace: true });
+    } catch (err) {
+      setError(err.message ?? 'That code is invalid or has expired.');
+      setLoading(false);
+    }
   };
 
   return (
@@ -101,38 +120,76 @@ export default function AdminLogin() {
                   {error}
                 </motion.div>
               )}
+              {info && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+                  className="mb-5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-3 text-emerald-400 text-sm">
+                  {info}
+                </motion.div>
+              )}
             </AnimatePresence>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="text-[10px] font-black tracking-[0.2em] uppercase text-white/40 block mb-2">Email Address</label>
-                <div className="relative">
-                  <Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
-                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email"
-                    placeholder="admin@above.com"
-                    className="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-[#B89F7A]/50 focus:ring-2 focus:ring-[#B89F7A]/15 transition-all placeholder:text-white/20" />
+            {step === 'code' ? (
+              <form onSubmit={handleVerifyCode} className="space-y-4">
+                <div>
+                  <label className="text-[10px] font-black tracking-[0.2em] uppercase text-white/40 block mb-2">Verification Code</label>
+                  <div className="relative">
+                    <Lock size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                    <input
+                      type="text"
+                      value={code}
+                      onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+                      required
+                      inputMode="numeric"
+                      autoFocus
+                      placeholder="000000"
+                      className="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-[#B89F7A]/50 focus:ring-2 focus:ring-[#B89F7A]/15 transition-all placeholder:text-white/20 text-center tracking-[0.5em] font-mono"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="text-[10px] font-black tracking-[0.2em] uppercase text-white/40 block mb-2">Password</label>
-                <div className="relative">
-                  <Lock size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
-                  <input type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} required
-                    placeholder="••••••••"
-                    className="w-full pl-11 pr-11 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-[#B89F7A]/50 focus:ring-2 focus:ring-[#B89F7A]/15 transition-all placeholder:text-white/20" />
-                  <button type="button" onClick={() => setShow(s => !s)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors">
-                    {show ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
+                <button type="submit" disabled={loading || code.length !== CODE_LENGTH}
+                  className="w-full flex items-center justify-center gap-2 py-3.5 bg-[#B89F7A] text-[#111] font-black tracking-[0.2em] uppercase text-xs rounded-2xl hover:bg-white transition-all disabled:opacity-60 mt-2">
+                  {loading ? <Loader2 size={16} className="animate-spin" /> : <><span>Verify &amp; Access</span><ArrowRight size={15} /></>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setStep('credentials'); setCode(''); setInfo(''); setError(''); }}
+                  className="w-full text-xs text-white/30 hover:text-white/60 transition-colors mt-2">
+                  ← Back to sign in
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="text-[10px] font-black tracking-[0.2em] uppercase text-white/40 block mb-2">Email Address</label>
+                  <div className="relative">
+                    <Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email"
+                      placeholder="admin@above.com"
+                      className="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-[#B89F7A]/50 focus:ring-2 focus:ring-[#B89F7A]/15 transition-all placeholder:text-white/20" />
+                  </div>
                 </div>
-              </div>
 
-              <button type="submit" disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3.5 bg-[#B89F7A] text-[#111] font-black tracking-[0.2em] uppercase text-xs rounded-2xl hover:bg-white transition-all disabled:opacity-60 mt-2">
-                {loading ? <Loader2 size={16} className="animate-spin" /> : <><span>Access Admin</span><ArrowRight size={15} /></>}
-              </button>
-            </form>
+                <div>
+                  <label className="text-[10px] font-black tracking-[0.2em] uppercase text-white/40 block mb-2">Password</label>
+                  <div className="relative">
+                    <Lock size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                    <input type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} required
+                      placeholder="••••••••"
+                      className="w-full pl-11 pr-11 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-[#B89F7A]/50 focus:ring-2 focus:ring-[#B89F7A]/15 transition-all placeholder:text-white/20" />
+                    <button type="button" onClick={() => setShow(s => !s)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors">
+                      {show ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" disabled={loading}
+                  className="w-full flex items-center justify-center gap-2 py-3.5 bg-[#B89F7A] text-[#111] font-black tracking-[0.2em] uppercase text-xs rounded-2xl hover:bg-white transition-all disabled:opacity-60 mt-2">
+                  {loading ? <Loader2 size={16} className="animate-spin" /> : <><span>Send Code</span><ArrowRight size={15} /></>}
+                </button>
+              </form>
+            )}
 
             <div className="mt-6 pt-5 border-t border-white/5 text-center">
               <p className="text-[10px] text-white/20 leading-relaxed">
