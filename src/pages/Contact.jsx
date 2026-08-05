@@ -136,13 +136,7 @@ export default function Contact() {
               </div>
             </div>
 
-            {/* Map */}
-            <div className="rounded-2xl overflow-hidden border border-[#C2A878]/20 shadow-sm">
-              <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3022.9663095343008!2d-74.00425878459418!3d40.71277537933185!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c25a23e28c1191%3A0x49f75d3281df052a!2s150%20Park%20Row%2C%20New%20York%2C%20NY%2010007!5e0!3m2!1sen!2sus!4v1674512345678"
-                width="100%" height="250" style={{ border: 0, filter: 'sepia(20%) contrast(90%)' }} allowFullScreen loading="lazy" title="Above Apparel Location"
-              />
-            </div>
+           
           </motion.div>
         </div>
       </div>
