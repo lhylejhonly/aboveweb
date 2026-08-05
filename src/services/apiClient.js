@@ -1,5 +1,3 @@
-import { supabase } from '../lib/supabaseClient';
-
 const TOKEN_KEY = 'above_auth_token';
 const REMEMBER_KEY = 'above_remember';
 
@@ -36,26 +34,19 @@ function browserStorage() {
 }
 
 /**
- * The shipping API has its own JWT, so the storefront can keep using Supabase
- * authentication during a gradual migration. Guests intentionally return null.
+ * Returns the bearer token used for authenticated API calls.
+ * Prefers the shipping API JWT, then the nodemailer auth JWT.
+ * Guests intentionally return null.
  */
 export async function getApiAccessToken() {
   const storedToken = browserStorage()?.getItem('shipping_access_token');
   if (storedToken) return storedToken;
 
-  // Prefer the custom JWT from the nodemailer auth flow.
+  // Fall back to the custom JWT from the nodemailer auth flow.
   const authToken = readStoredToken();
   if (authToken) return authToken;
 
-  if (!supabase) return null;
-
-  // Fallback to Supabase session for backward compatibility.
-  try {
-    const { data } = await supabase.auth.getSession();
-    return data?.session?.access_token ?? null;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export function apiUrl(path) {

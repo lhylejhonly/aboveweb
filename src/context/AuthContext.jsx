@@ -6,7 +6,6 @@ import {
   fetchMe as apiFetchMe,
   logoutAccount as apiLogout,
 } from '../services/authService';
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const AuthContext = createContext(null);
 
@@ -100,7 +99,7 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Sign out — clear JWT and Supabase session.
+   * Sign out — clear the JWT session.
    */
   const signOut = async () => {
     if (token) {
@@ -114,33 +113,16 @@ export function AuthProvider({ children }) {
     setToken(null);
     setUser(null);
     setProfile(null);
-    if (isSupabaseConfigured) {
-      await supabase.auth.signOut().catch(() => {});
-    }
   };
 
   /**
-   * Update profile (local + Supabase for data consistency).
+   * Update profile (local state).
    */
   const updateProfile = async (updates) => {
     if (!user) throw new Error('Not authenticated');
     const nextUser = { ...user, ...updates };
     setUser(nextUser);
     setProfile(nextUser);
-    // Also update Supabase profile for data-layer consistency
-    if (isSupabaseConfigured && user.id) {
-      await supabase
-        .from('profiles')
-        .upsert(
-          {
-            id: user.id,
-            full_name: updates.fullName ?? updates.full_name ?? user.fullName,
-            phone: updates.phone ?? user.phone,
-          },
-          { onConflict: 'id' }
-        )
-        .catch(() => {});
-    }
     return nextUser;
   };
 

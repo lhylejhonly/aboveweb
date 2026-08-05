@@ -11,7 +11,7 @@ export default function Login() {
   const { signIn, verifyCode } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from ?? '/account';
+  const from = location.state?.from ?? '/dashboard';
   const inputRefs = useRef([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

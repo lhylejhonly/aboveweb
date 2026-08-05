@@ -62,6 +62,8 @@ export const router = createBrowserRouter([
     ],
   },
   { path: '/login',           element: <Login /> },
+  { path: '/dashboard',       element: <Navigate to="/account" replace /> },
+  { path: '*',               element: <Navigate to="/" replace /> },
   { path: '/register',        element: <Navigate to="/login" replace /> },
   { path: '/auth/callback',   element: <Navigate to="/login" replace /> },
   { path: '/forgot-password', element: <ForgotPassword /> },
