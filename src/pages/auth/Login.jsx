@@ -1,93 +1,32 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Loader2 } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import logo from '../../assets/4K HD Image Enhancement (1)-Photoroom.png';
 import { useAuth } from '../../context/AuthContext';
 
-const CODE_LENGTH = 6;
-
 export default function Login() {
-  const { signIn, verifyCode } = useAuth();
+  const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from ?? '/dashboard';
-  const inputRefs = useRef([]);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [step, setStep] = useState('email');
-  const [code, setCode] = useState(Array(CODE_LENGTH).fill(''));
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
+  const from = location.state?.from ?? '/account';
 
-  const sendCode = async (event) => {
-    event?.preventDefault();
+  const [email, setEmail]       = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setError('');
-    setInfo('');
     setLoading(true);
     try {
       await signIn({ email: email.trim(), password });
-      setCode(Array(CODE_LENGTH).fill(''));
-      setStep('code');
-      setInfo('A verification code has been sent to your email.');
-      requestAnimationFrame(() => inputRefs.current[0]?.focus());
-    } catch (err) {
-      const message = err?.message || 'We could not send a code. Please try again.';
-      if (/too many email requests|rate limit|too many|429/i.test(message)) {
-        setError('Too many email requests. Please try again in a moment.');
-      } else {
-        setError(message);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const completeCode = async (value) => {
-    if (value.length !== CODE_LENGTH || loading) return;
-    setError('');
-    setLoading(true);
-    try {
-      await verifyCode({ email: email.trim(), code: value });
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err.message ?? 'That code is invalid or has expired.');
-      setCode(Array(CODE_LENGTH).fill(''));
-      requestAnimationFrame(() => inputRefs.current[0]?.focus());
+      setError(err?.message ?? 'Sign in failed. Please try again.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fillCode = (startIndex, value) => {
-    const digits = value.replace(/\D/g, '').slice(0, CODE_LENGTH - startIndex).split('');
-    if (!digits.length) return;
-    const next = [...code];
-    digits.forEach((digit, offset) => { next[startIndex + offset] = digit; });
-    setCode(next);
-    const nextIndex = Math.min(startIndex + digits.length, CODE_LENGTH - 1);
-    inputRefs.current[nextIndex]?.focus();
-    const fullCode = next.join('');
-    if (fullCode.length === CODE_LENGTH) void completeCode(fullCode);
-  };
-
-
-  const handleCodeChange = (index, event) => {
-    const value = event.target.value;
-    if (!value) {
-      const next = [...code];
-      next[index] = '';
-      setCode(next);
-      return;
-    }
-    fillCode(index, value);
-  };
-
-  const handleKeyDown = (index, event) => {
-    if (event.key === 'Backspace' && !code[index] && index > 0) {
-      event.preventDefault();
-      inputRefs.current[index - 1]?.focus();
     }
   };
 
@@ -100,52 +39,62 @@ export default function Login() {
       </header>
 
       <section className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-[500px] items-center">
-        <AnimatePresence mode="wait">
-          {step === 'email' ? (
-            <motion.form key="email" onSubmit={sendCode} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="w-full">
-              <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">Sign in or create an account</h1>
-              <p className="mt-3 text-base leading-relaxed text-[#6E6E6E]">Enter your personal email and we&apos;ll send you a verification code.</p>
+        <motion.form
+          onSubmit={handleSubmit}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full"
+        >
+          <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">Sign in to your account</h1>
+          <p className="mt-3 text-base leading-relaxed text-[#6E6E6E]">Enter your email and password to continue.</p>
 
-              <label className="mt-10 block text-sm font-medium" htmlFor="email">Email address</label>
-              <input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="mt-3 w-full border-b border-[#B9B9B9] bg-transparent py-3 text-lg outline-none transition-colors placeholder:text-[#A3A3A3] focus:border-[#111]" />
+          <label className="mt-10 block text-sm font-medium" htmlFor="email">Email address</label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="mt-3 w-full border-b border-[#B9B9B9] bg-transparent py-3 text-lg outline-none transition-colors placeholder:text-[#A3A3A3] focus:border-[#111]"
+          />
 
-              <label className="mt-6 block text-sm font-medium" htmlFor="password">Password</label>
-              <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" className="mt-3 w-full border-b border-[#B9B9B9] bg-transparent py-3 text-lg outline-none transition-colors placeholder:text-[#A3A3A3] focus:border-[#111]" />
+          <label className="mt-6 block text-sm font-medium" htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className="mt-3 w-full border-b border-[#B9B9B9] bg-transparent py-3 text-lg outline-none transition-colors placeholder:text-[#A3A3A3] focus:border-[#111]"
+          />
 
-              {error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
+          <div className="mt-3 flex justify-end">
+            <Link to="/forgot-password" className="text-sm text-[#555] underline underline-offset-4 hover:text-[#111]">
+              Forgot password?
+            </Link>
+          </div>
 
-              <button type="submit" disabled={loading} className="mt-9 inline-flex items-center gap-3 bg-[#111] px-6 py-4 text-sm font-medium text-white transition-colors hover:bg-[#333] disabled:opacity-60">
-                {loading ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : (
-                  <>Continue <ArrowRight size={18} /></>
-                )}
-              </button>
-            </motion.form>
-          ) : (
-            <motion.div key="code" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="w-full">
-              <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">Enter code</h1>
-              <div className="mt-3 flex items-center gap-3 text-base">
-                <span className="truncate text-[#6E6E6E]">Sent to {email}</span>
-                <button type="button" onClick={() => { setStep('email'); setError(''); setInfo(''); }} className="shrink-0 font-medium text-[#111] underline-offset-4 hover:underline">Change</button>
-              </div>
-              {info && (
-                <p className="mt-4 text-sm text-[#444]">{info}</p>
-              )}
+          {error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
 
-              <div className="mt-9 flex gap-2 sm:gap-3">
-                {code.map((digit, index) => (
-                  <input key={index} ref={(element) => { inputRefs.current[index] = element; }} value={digit} inputMode="numeric" autoComplete={index === 0 ? 'one-time-code' : 'off'} aria-label={`Verification code digit ${index + 1}`} disabled={loading} onChange={(event) => handleCodeChange(index, event)} onKeyDown={(event) => handleKeyDown(index, event)} onPaste={(event) => { event.preventDefault(); fillCode(index, event.clipboardData.getData('text')); }} className="h-20 min-w-0 flex-1 rounded-[18px] border border-[#D9D9D9] bg-white text-center text-3xl outline-none transition-colors focus:border-[#111] focus:ring-1 focus:ring-[#111] disabled:bg-[#F5F5F5] sm:h-28 sm:text-4xl" />
-                ))}
-              </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-9 inline-flex items-center gap-3 bg-[#111] px-6 py-4 text-sm font-medium text-white transition-colors hover:bg-[#333] disabled:opacity-60"
+          >
+            {loading ? <Loader2 size={18} className="animate-spin" /> : <>Continue <ArrowRight size={18} /></>}
+          </button>
 
-              {loading && <div className="mt-5 flex items-center gap-2 text-sm text-[#6E6E6E]"><Loader2 size={16} className="animate-spin" /> Verifying code</div>}
-              {error && <p className="mt-5 text-sm text-red-600" role="alert">{error}</p>}
-
-              <button type="button" onClick={sendCode} disabled={loading} className="mt-8 text-sm text-[#555] underline underline-offset-4 hover:text-[#111] disabled:opacity-60">Send a new code</button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          <p className="mt-8 text-sm text-[#6E6E6E]">
+            Don&apos;t have an account?{' '}
+            <Link to="/register" className="font-medium text-[#111] underline underline-offset-4 hover:text-[#333]">
+              Create one
+            </Link>
+          </p>
+        </motion.form>
       </section>
     </main>
   );
