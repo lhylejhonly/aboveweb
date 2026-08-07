@@ -35,6 +35,12 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  const verifyOtp = async ({ email, token }) => {
+    const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'signup' });
+    if (error) throw error;
+    return data;
+  };
+
   const signIn = async ({ email, password }) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
@@ -61,6 +67,7 @@ export function AuthProvider({ children }) {
       isAdmin: profile?.user_metadata?.role === 'admin' || profile?.app_metadata?.role === 'admin',
       isLoggedIn: Boolean(user),
       signUp,
+      verifyOtp,
       signIn,
       signOut,
       updateProfile,
