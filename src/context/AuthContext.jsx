@@ -23,26 +23,22 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async ({ email, password, firstName, lastName, phone }) => {
-    const { data, error } = await supabase.auth.signUp({
+  // Passwordless: send OTP to email (works for both new and existing users)
+  const sendOtp = async ({ email }) => {
+    const { error } = await supabase.auth.signInWithOtp({
       email,
-      password,
-      options: {
-        data: { first_name: firstName, last_name: lastName, phone },
-      },
+      options: { shouldCreateUser: true },
     });
     if (error) throw error;
-    return data;
   };
 
+  // Verify the 6-digit OTP code
   const verifyOtp = async ({ email, token }) => {
-    const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'signup' });
-    if (error) throw error;
-    return data;
-  };
-
-  const signIn = async ({ email, password }) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: 'email',
+    });
     if (error) throw error;
     return data;
   };
@@ -66,9 +62,8 @@ export function AuthProvider({ children }) {
       loading,
       isAdmin: profile?.user_metadata?.role === 'admin' || profile?.app_metadata?.role === 'admin',
       isLoggedIn: Boolean(user),
-      signUp,
+      sendOtp,
       verifyOtp,
-      signIn,
       signOut,
       updateProfile,
     }}>
