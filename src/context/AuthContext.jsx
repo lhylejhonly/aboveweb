@@ -23,6 +23,12 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe();
   }, []);
 
+  const signIn = async ({ email, password }) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return data;
+  };
+
   // Passwordless: send OTP to email (works for both new and existing users)
   const sendOtp = async ({ email }) => {
     const { error } = await supabase.auth.signInWithOtp({
@@ -75,6 +81,7 @@ export function AuthProvider({ children }) {
       loading,
       isAdmin: profile?.user_metadata?.role === 'admin' || profile?.app_metadata?.role === 'admin',
       isLoggedIn: Boolean(user),
+      signIn,
       signUp,
       sendOtp,
       verifyOtp,
