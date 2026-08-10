@@ -32,12 +32,25 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   };
 
+  // Sign up with email + password, then Supabase sends a confirmation email
+  const signUp = async ({ email, password, firstName, lastName, phone }) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: [firstName, lastName].filter(Boolean).join(' '), phone: phone || '' },
+      },
+    });
+    if (error) throw error;
+    return data;
+  };
+
   // Verify the 6-digit OTP code
   const verifyOtp = async ({ email, token }) => {
     const { data, error } = await supabase.auth.verifyOtp({
       email,
       token,
-      type: 'magiclink',
+      type: 'email',
     });
     if (error) throw error;
     return data;
@@ -62,6 +75,7 @@ export function AuthProvider({ children }) {
       loading,
       isAdmin: profile?.user_metadata?.role === 'admin' || profile?.app_metadata?.role === 'admin',
       isLoggedIn: Boolean(user),
+      signUp,
       sendOtp,
       verifyOtp,
       signOut,

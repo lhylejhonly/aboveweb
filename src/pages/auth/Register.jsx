@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../assets/4K HD Image Enhancement (1)-Photoroom.png';
 import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowRight, Loader2, Check, Calendar, ChevronDown } from 'lucide-react';
@@ -42,11 +42,10 @@ function PasswordStrength({ password }) {
 const inputCls = "w-full pl-11 pr-4 py-3 bg-[#F5F2EC] border border-[#2C2C2C]/10 rounded-xl text-sm outline-none focus:border-[#6B5B4B] focus:ring-2 focus:ring-[#6B5B4B]/15 transition-all placeholder:text-[#6B5B4B]/40";
 
 export default function Register() {
-  const { signUp, verifyOtp } = useAuth();
+  const { signUp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from ?? '/account';
-  const inputRefs = useRef([]);
 
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '', confirm: '', dob: '', gender: '' });
   const [showPw, setShowPw]   = useState(false);
@@ -55,8 +54,7 @@ export default function Register() {
   const [privacy, setPrivacy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
-  const [step, setStep]       = useState('form'); // 'form' | 'otp'
-  const [otp, setOtp]         = useState(Array(CODE_LENGTH).fill(''));
+  const [step, setStep]       = useState('form'); // 'form' | 'done'
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
 
@@ -68,81 +66,26 @@ export default function Register() {
     setLoading(true);
     try {
       await signUp({ email: form.email, password: form.password, firstName: form.firstName, lastName: form.lastName, phone: form.phone });
-      setStep('otp');
-      requestAnimationFrame(() => inputRefs.current[0]?.focus());
+      setStep('done');
     } catch (err) {
       setError(err.message ?? 'Registration failed. Please try again.');
     } finally { setLoading(false); }
   };
 
-  const fillOtp = (startIndex, value) => {
-    const digits = value.replace(/\D/g, '').slice(0, CODE_LENGTH - startIndex).split('');
-    if (!digits.length) return;
-    const next = [...otp];
-    digits.forEach((d, i) => { next[startIndex + i] = d; });
-    setOtp(next);
-    const nextIndex = Math.min(startIndex + digits.length, CODE_LENGTH - 1);
-    inputRefs.current[nextIndex]?.focus();
-    const full = next.join('');
-    if (full.length === CODE_LENGTH) void submitOtp(full);
-  };
-
-  const handleOtpChange = (index, e) => {
-    if (!e.target.value) {
-      const next = [...otp]; next[index] = ''; setOtp(next); return;
-    }
-    fillOtp(index, e.target.value);
-  };
-
-  const handleOtpKeyDown = (index, e) => {
-    if (e.key === 'Backspace' && !otp[index] && index > 0) {
-      e.preventDefault(); inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const submitOtp = async (token) => {
-    if (loading) return;
-    setError(''); setLoading(true);
-    try {
-      await verifyOtp({ email: form.email, token });
-      navigate(from, { replace: true });
-    } catch (err) {
-      setError(err.message ?? 'Invalid or expired code.');
-      setOtp(Array(CODE_LENGTH).fill(''));
-      requestAnimationFrame(() => inputRefs.current[0]?.focus());
-    } finally { setLoading(false); }
-  };
-
-  if (step === 'otp') return (
+  if (step === 'done') return (
     <div className="min-h-screen bg-[#F5F2EC] flex items-center justify-center px-6">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-        className="bg-white/80 backdrop-blur-xl border border-white/60 rounded-3xl shadow-xl p-10 max-w-md w-full">
-        <h2 className="text-2xl font-black text-[#2C2C2C] uppercase tracking-wide mb-2">Verify your email</h2>
-        <p className="text-[#6B5B4B] text-sm leading-relaxed mb-8">
-          We sent a 6-digit code to <strong className="text-[#2C2C2C]">{form.email}</strong>. Enter it below.
-        </p>
-        <div className="flex gap-2">
-          {otp.map((digit, index) => (
-            <input
-              key={index}
-              ref={(el) => { inputRefs.current[index] = el; }}
-              value={digit}
-              inputMode="numeric"
-              autoComplete={index === 0 ? 'one-time-code' : 'off'}
-              aria-label={`Code digit ${index + 1}`}
-              disabled={loading}
-              onChange={(e) => handleOtpChange(index, e)}
-              onKeyDown={(e) => handleOtpKeyDown(index, e)}
-              onPaste={(e) => { e.preventDefault(); fillOtp(index, e.clipboardData.getData('text')); }}
-              className="h-16 min-w-0 flex-1 rounded-2xl border border-[#2C2C2C]/15 bg-white text-center text-2xl outline-none transition-colors focus:border-[#2C2C2C] focus:ring-2 focus:ring-[#2C2C2C]/10 disabled:bg-[#F5F2EC]"
-            />
-          ))}
+        className="bg-white/80 backdrop-blur-xl border border-white/60 rounded-3xl shadow-xl p-10 max-w-md w-full text-center">
+        <div className="w-14 h-14 rounded-full bg-[#4D7C5A]/10 flex items-center justify-center mx-auto mb-5">
+          <Mail size={24} className="text-[#4D7C5A]" />
         </div>
-        {loading && <p className="mt-4 flex items-center gap-2 text-sm text-[#6B5B4B]"><Loader2 size={15} className="animate-spin" /> Verifying…</p>}
-        {error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
-        <button type="button" onClick={() => setStep('form')} className="mt-6 text-sm text-[#6B5B4B] underline underline-offset-4 hover:text-[#2C2C2C]">
-          ← Back
-        </button>
+        <h2 className="text-2xl font-black text-[#2C2C2C] uppercase tracking-wide mb-2">Check your email</h2>
+        <p className="text-[#6B5B4B] text-sm leading-relaxed">
+          We sent a confirmation link to <strong className="text-[#2C2C2C]">{form.email}</strong>. Click the link to activate your account.
+        </p>
+        <Link to="/login" className="mt-8 inline-block text-sm text-[#2C2C2C] font-black hover:text-[#6B5B4B] transition-colors">
+          Back to sign in →
+        </Link>
       </motion.div>
     </div>
   );
